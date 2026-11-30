@@ -153,7 +153,7 @@ open class SensorCGMManager: CGMManager {
             hardwareVersion: driver?.hardwareVersion,
             firmwareVersion: driver?.firmwareVersion,
             softwareVersion: nil,
-            localIdentifier: state.sensorSerial,
+            localIdentifier: AiDexHeartbeat.identifier(state.pairedPeripheralID?.uuidString),
             udiDeviceIdentifier: nil
         )
     }

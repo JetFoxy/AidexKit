@@ -1589,7 +1589,7 @@ public final class AiDexSensorManager: NSObject, ObservableObject {
             return nil
         }
 
-        guard messageType == 0x01 else {
+        guard AiDexOpcode.allLiveOpcodes.contains(messageType) else {
             dlog(
                 "[AIDEX-DEC] Vendor decrypt: unknown message type 0x\(String(messageType, radix: 16, uppercase: true)), ignoring"
             )
@@ -1611,8 +1611,12 @@ public final class AiDexSensorManager: NSObject, ObservableObject {
         // Extract glucose from bytes[6-7] (packed 10-bit LE, & 0x03FF)
         // Same as AiDexProtocol.parseDataFrame: glucosePacked = u16le([6..7]) & 0x03FF
         let glucosePacked = UInt16(decrypted[6]) | (UInt16(decrypted[7]) << 8)
-        let glucose10bit = glucosePacked & 0x03FF
-        let glucoseMgDl = Float(glucose10bit)
+        let glucose10bit = glucosePacked & AiDexFrame.glucoseMask
+        guard AiDexParser.isUsableGlucose(raw: glucose10bit, opcode: messageType) else {
+            dlog("[AIDEX-DEC] Vendor decrypt: sentinel or out-of-range glucose \(glucose10bit), dropping")
+            return nil
+        }
+        let glucoseMgDl = AiDexParser.scaledGlucose(raw: glucose10bit, opcode: messageType)
 
         // Extract i1 from bytes[8-9] (u16 LE / 100)
         let i1Raw = UInt16(decrypted[8]) | (UInt16(decrypted[9]) << 8)
@@ -2019,11 +2023,10 @@ public final class AiDexSensorManager: NSObject, ObservableObject {
 
         dlog("[AIDEX] F002 response decrypted (\(decrypted.count) bytes): \(AiDexParser.hexString(decrypted))")
 
-        // Validate CRC-16 trailer
-        if AiDexCRC16.validateResponse(decrypted) {
-            dlog("[AIDEX] F002 response CRC-16 valid")
-        } else {
-            dlog("[AIDEX] F002 response CRC-16 INVALID (may be fine if response format differs)")
+        // Data responses must have a valid CRC-16 trailer; ACK-only responses do not.
+        guard AiDexF002Policy.canDispatch(decrypted) else {
+            dlog("[AIDEX] F002 data response CRC-16 INVALID — dropping")
+            return false
         }
 
         // Try to match to queued command by echo opcode

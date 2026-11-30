@@ -74,4 +74,51 @@ final class AidexParityTests: XCTestCase {
             AiDexSerialCrypto.stripPrefix("AIDEXTEST01")
         )
     }
+
+    private func frame(opcode: UInt8, raw: UInt16) -> Data {
+        var payload = Data(repeating: 0, count: 15)
+        payload[0] = opcode
+        payload[6] = UInt8(truncatingIfNeeded: raw)
+        payload[7] = UInt8(truncatingIfNeeded: raw >> 8)
+        let crc = AiDexCRC16.checksum(payload)
+        return payload + Data([UInt8(truncatingIfNeeded: crc), UInt8(truncatingIfNeeded: crc >> 8)])
+    }
+
+    func testLiveScalingTableAndSentinel() throws {
+        let half = try XCTUnwrap(AiDexParser.parseDataFrame(frame(opcode: 0xD2, raw: 600)))
+        XCTAssertEqual(half.glucoseMgDl, 300)
+        XCTAssertTrue(half.isValid)
+
+        let halfTop = try XCTUnwrap(AiDexParser.parseDataFrame(frame(opcode: 0xD2, raw: 1000)))
+        XCTAssertEqual(halfTop.glucoseMgDl, 500)
+        XCTAssertTrue(halfTop.isValid)
+
+        let halfOver = try XCTUnwrap(AiDexParser.parseDataFrame(frame(opcode: 0xD2, raw: 1001)))
+        XCTAssertFalse(halfOver.isValid)
+
+        let sentinel = try XCTUnwrap(AiDexParser.parseDataFrame(frame(opcode: 0xA1, raw: 1023)))
+        XCTAssertFalse(sentinel.isValid)
+
+        let low = try XCTUnwrap(AiDexParser.parseDataFrame(frame(opcode: 0xA1, raw: 19)))
+        XCTAssertFalse(low.isValid)
+    }
+
+    func testDataFrameRequiresExactLength() {
+        XCTAssertNil(AiDexParser.parseDataFrame(Data(repeating: 0, count: 16)))
+        XCTAssertNil(AiDexParser.parseDataFrame(Data(repeating: 0, count: 18)))
+    }
+
+    func testF002DispatchRequiresValidCRC() {
+        XCTAssertTrue(AiDexF002Policy.canDispatch(frame(opcode: 0x21, raw: 0)))
+        var corrupt = frame(opcode: 0x21, raw: 0)
+        corrupt[3] ^= 1
+        XCTAssertFalse(AiDexF002Policy.canDispatch(corrupt))
+    }
+
+    func testHeartbeatIdentifierAcceptsOnlyUUIDs() {
+        XCTAssertNil(AiDexHeartbeat.identifier("AIDEXTEST01"))
+        let uuid = "E9F7A234-6366-4FB4-ACB8-DF3B092D6E72"
+        XCTAssertEqual(AiDexHeartbeat.identifier(uuid), uuid)
+        XCTAssertEqual(AiDexHeartbeat.identifier(uuid.lowercased()), uuid)
+    }
 }

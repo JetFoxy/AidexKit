@@ -135,6 +135,18 @@ enum AiDexParser {
     ///   i1 = 0x034F / 100 = 8.47
     ///   i2 = 0x0B86 / 100 = 29.50
     ///   crc16 = 0xCE7D
+    /// Applies the vendor opcode scale to a raw 10-bit glucose value.
+    static func scaledGlucose(raw: UInt16, opcode: UInt8) -> Float {
+        Float(raw) * (AiDexOpcode.scalingFactor(for: opcode) ?? 1.0)
+    }
+
+    /// The 1023 sentinel is not a reading; the range check applies to the scaled value.
+    static func isUsableGlucose(raw: UInt16, opcode: UInt8) -> Bool {
+        guard raw != AiDexFrame.sentinelGlucose else { return false }
+        let value = scaledGlucose(raw: raw, opcode: opcode)
+        return value >= Float(AiDexFrame.minValidGlucose) && value <= Float(AiDexFrame.maxValidGlucose)
+    }
+
     /// Validates a decrypted 17-byte F003 frame's CRC-16 trailer.
     static func isValidDataFrameCRC(_ data: Data) -> Bool {
         guard data.count == AiDexFrame.dataFrameLength else { return false }
@@ -165,25 +177,16 @@ enum AiDexParser {
         let computedCRC = AiDexCRC16.checksum(data.prefix(15))
         guard crc16 == computedCRC else { return nil }
 
-        // Apply opcode-based scaling
-        let scaling = AiDexOpcode.scalingFactor(for: opcode)
-        let glucoseMgDl: Float
-
-        if let scaling = scaling {
-            glucoseMgDl = Float(rawGlucose) * scaling
-        } else {
-            // Unknown opcode — use raw value but log it
-            glucoseMgDl = Float(rawGlucose)
+        // Scale before validating: a half-scale 0xD2 frame carrying 600 is a valid 300 mg/dL.
+        let glucoseMgDl = scaledGlucose(raw: rawGlucose, opcode: opcode)
+        if AiDexOpcode.scalingFactor(for: opcode) == nil {
             logger
                 .info(
                     "Unknown opcode 0x\(String(opcode, radix: 16, uppercase: true)) in data frame, using raw glucose \(rawGlucose)"
                 )
         }
 
-        // Validate
-        let isSentinel = rawGlucose == AiDexFrame.sentinelGlucose
-        let isInRange = rawGlucose >= AiDexFrame.minValidGlucose && rawGlucose <= AiDexFrame.maxValidGlucose
-        let isValid = !isSentinel && isInRange
+        let isValid = isUsableGlucose(raw: rawGlucose, opcode: opcode)
 
         return AiDexGlucoseFrame(
             opcode: opcode,
