@@ -18,6 +18,17 @@ extension AiDexSensorManager {
     func sendPostBondCommandSequence() {
         dlog("[AIDEX] ===== STARTING POST-BOND COMMAND SEQUENCE =====")
 
+        // Startup device info (0x10) carries firmware/hardware, the sensor-reported
+        // wear days and the model name. Ask for it first; failure must not block the
+        // rest of the sequence.
+        let startupInfoCmd = AiDexCRC16.makeCommand(AiDexF002Opcode.postBondConfig)
+        sendEncryptedF002Command(startupInfoCmd, label: "STARTUP_DEVICE_INFO") { [weak self] response in
+            self?.handleStartupInfoResponse(response)
+            self?.sendDeviceInfoSequence()
+        }
+    }
+
+    func sendDeviceInfoSequence() {
         // Step 1: GET_DEVICE_INFO
         let getDeviceInfoCmd = AiDexCRC16.makeCommand(AiDexF002Opcode.getDeviceInfo)
         sendEncryptedF002Command(getDeviceInfoCmd, label: "GET_DEVICE_INFO") { [weak self] response in

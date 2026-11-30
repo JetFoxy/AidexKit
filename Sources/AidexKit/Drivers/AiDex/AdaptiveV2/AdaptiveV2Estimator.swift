@@ -447,13 +447,13 @@ final class AdaptiveV2Estimator {
     }
 
     @discardableResult func restore(_ snapshot: AV2EstimatorSnapshot) -> Bool {
-        guard abs(snapshot.factorySensitivity - factorySensitivity) <= 1e-4 else { return false }
+        guard abs(snapshot.factorySensitivity - factorySensitivity) <= 1E-4 else { return false }
         guard snapshot.modes.count == AV2Modes.count else { return false }
         if snapshot.initialized {
             guard snapshot.lastIndex >= 0 else { return false }
             guard snapshot.modeProbability.count == AV2Modes.count,
                   snapshot.modeProbability.allSatisfy({ $0.isFinite && $0 >= 0 && $0 <= 1 }),
-                  abs(snapshot.modeProbability.reduce(0, +) - 1) <= 1e-3 else { return false }
+                  abs(snapshot.modeProbability.reduce(0, +) - 1) <= 1E-3 else { return false }
             for mode in snapshot.modes {
                 guard mode.x.count == AV2.n, mode.p.count == AV2.n * AV2.n,
                       mode.x.allSatisfy(\.isFinite), mode.p.allSatisfy(\.isFinite) else { return false }
@@ -486,7 +486,7 @@ final class AdaptiveV2Estimator {
         gapVariance = snapshot.gapVariance
         observationBeforeLast = snapshot.observationBeforeLast
         lastObservation = snapshot.lastObservation
-        mixed = (0..<AV2Modes.count).map { _ in AV2Gaussian() }
+        mixed = (0 ..< AV2Modes.count).map { _ in AV2Gaussian() }
         // The mixture is rebuilt on the next process() call; combine() returns the
         // public estimate, not the internal mixture.
         latestMixture = nil

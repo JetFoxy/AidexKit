@@ -125,6 +125,9 @@ public final class AiDexSensorManager: NSObject, ObservableObject {
     /// Sensor serial number (from advertisement name or discovery)
     private(set) var sensorSerial: String = ""
 
+    /// Model/wear data from the sensor's 0x10 startup reply, when available.
+    private(set) var startupInfo: AiDexStartupInfo?
+
     /// Sensor start date (if known)
     private var sensorStartDate: Date?
 
@@ -2178,6 +2181,20 @@ public final class AiDexSensorManager: NSObject, ObservableObject {
     ///
     /// Format: `[0x21, 0x01, year_u16LE, month, day, hour, minute, second, b9, b10, CRC16_u16LE]`
     /// Total: 13 bytes
+    func handleStartupInfoResponse(_ data: Data) {
+        guard let info = AiDexParser.parseStartupDeviceInfo(frame: data) else {
+            dlog("[AIDEX] STARTUP_DEVICE_INFO: unparseable response")
+            return
+        }
+        startupInfo = info
+        stateStore.setInteger(info.wearDays, forKey: "aidex_remembered_wear_days_\(AiDexSerialCrypto.stripPrefix(sensorSerial))")
+        stateStore.setString(info.modelName, forKey: "aidex_model_name_\(AiDexSerialCrypto.stripPrefix(sensorSerial))")
+        stateStore.commit()
+        dlog(
+            "[AIDEX] STARTUP_DEVICE_INFO: model=\(info.modelName) fw=\(info.firmwareVersion) hw=\(info.hardwareVersion) wearDays=\(info.wearDays)"
+        )
+    }
+
     func handleDeviceInfoResponse(_ data: Data) {
         guard data.count >= 11 else {
             dlog("[AIDEX] GET_DEVICE_INFO response too short: \(data.count) bytes")
@@ -3345,6 +3362,21 @@ extension AiDexSensorManager: CBPeripheralDelegate {
 extension AiDexSensorManager: SensorDriver {
     public var sensorType: SensorType { .aidex }
     public var supportsManualCalibration: Bool { true }
+
+    public var vendorModel: String {
+        if let model = startupInfo?.modelName, !model.isEmpty { return model }
+        let bare = AiDexSerialCrypto.stripPrefix(sensorSerial)
+        return stateStore.string(forKey: "aidex_model_name_\(bare)") ?? ""
+    }
+
+    public var sensorLifetimeDays: Int {
+        let bare = AiDexSerialCrypto.stripPrefix(sensorSerial)
+        let sensorDays = startupInfo?.wearDays ?? stateStore.integer(forKey: "aidex_remembered_wear_days_\(bare)")
+        return AiDexWearProfile.resolve(
+            sensorDays: sensorDays,
+            modelDays: AiDexWearProfile.ratedDays(modelName: vendorModel)
+        ) ?? 0
+    }
 
     /// Upstream this lived in a shared matching table that reached back into the
     /// drivers; here each driver owns its own name patterns.

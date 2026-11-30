@@ -70,13 +70,13 @@ final class AdaptiveV2Tests: XCTestCase {
     func testFactoryOvershootIsNotAGlucoseExcursion() {
         let baseline = AiDexAdaptiveV2()
         let overshoot = AiDexAdaptiveV2()
-        for i in 0..<180 {
+        for i in 0 ..< 180 {
             _ = baseline.process(sample: sample(i))
             _ = overshoot.process(sample: sample(i))
         }
         var a: AiDexAdaptiveResult?
         var b: AiDexAdaptiveResult?
-        for i in 180..<196 {
+        for i in 180 ..< 196 {
             a = baseline.process(sample: sample(i))
             b = overshoot.process(sample: sample(i, factory: i < 185 ? 200 : 100))
         }
@@ -85,9 +85,9 @@ final class AdaptiveV2Tests: XCTestCase {
 
     func testSettledCalibrationHasNarrowBand() {
         let model = AiDexAdaptiveV2()
-        for i in 0..<180 { _ = model.process(sample: sample(i)) }
+        for i in 0 ..< 180 { _ = model.process(sample: sample(i)) }
         var last: AiDexAdaptiveResult?
-        for i in 180..<601 { last = model.process(sample: sample(i)) }
+        for i in 180 ..< 601 { last = model.process(sample: sample(i)) }
         let width = (last?.estimate.upper90Mmol ?? 0) - (last?.estimate.lower90Mmol ?? 0)
         XCTAssertLessThan(width, 1.2)
     }
@@ -98,7 +98,7 @@ final class AdaptiveV2Tests: XCTestCase {
 
         let result = model.process(
             sample: sample(1, raw: 40, factory: 400),
-            references: [AiDexReference(timestampMs: session + 60_000, glucoseMgDl: 120)]
+            references: [AiDexReference(timestampMs: session + 60000, glucoseMgDl: 120)]
         )
         XCTAssertEqual(result?.rawToGlucoseScale ?? 0, 3, accuracy: 0.001)
         XCTAssertEqual(result?.estimate.glucoseMmol ?? 0, 120 / 18.0182, accuracy: 0.02)
@@ -107,7 +107,7 @@ final class AdaptiveV2Tests: XCTestCase {
     func testGapWidensTheInterval() {
         let normal = AiDexAdaptiveV2()
         let withGap = AiDexAdaptiveV2()
-        for i in 0..<180 {
+        for i in 0 ..< 180 {
             _ = normal.process(sample: sample(i))
             _ = withGap.process(sample: sample(i))
         }
@@ -120,12 +120,12 @@ final class AdaptiveV2Tests: XCTestCase {
 
     func testSustainedDriftLearnsTheNewScale() {
         let model = AiDexAdaptiveV2()
-        for i in 0..<180 { _ = model.process(sample: sample(i)) }
+        for i in 0 ..< 180 { _ = model.process(sample: sample(i)) }
         let spike = model.process(sample: sample(180, factory: 200))
         XCTAssertEqual(spike?.rawToGlucoseScale ?? -1, 1, accuracy: 0.00001)
 
         var last: AiDexAdaptiveResult?
-        for i in 181..<1601 { last = model.process(sample: sample(i, factory: 120)) }
+        for i in 181 ..< 1601 { last = model.process(sample: sample(i, factory: 120)) }
         let scale = last?.rawToGlucoseScale ?? 0
         XCTAssertGreaterThan(scale, 1.17)
         XCTAssertLessThan(scale, 1.21)
@@ -141,10 +141,10 @@ final class AdaptiveV2Tests: XCTestCase {
         }
 
         let a = AiDexAdaptiveV2()
-        for i in 0...600 {
+        for i in 0 ... 600 {
             var references: [AiDexReference] = []
-            if i == 300 { references.append(AiDexReference(timestampMs: session + 300 * 60_000, glucoseMgDl: 155)) }
-            if i == 500 { references.append(AiDexReference(timestampMs: session + 500 * 60_000, glucoseMgDl: 145)) }
+            if i == 300 { references.append(AiDexReference(timestampMs: session + 300 * 60000, glucoseMgDl: 155)) }
+            if i == 500 { references.append(AiDexReference(timestampMs: session + 500 * 60000, glucoseMgDl: 145)) }
             _ = a.process(sample: input(i), references: references)
         }
         let checkpoint = try XCTUnwrap(a.snapshot())
@@ -152,9 +152,9 @@ final class AdaptiveV2Tests: XCTestCase {
         let b = AiDexAdaptiveV2()
         XCTAssertTrue(b.restore(checkpoint))
 
-        for i in 601...1600 {
+        for i in 601 ... 1600 {
             let references: [AiDexReference] = i == 900
-                ? [AiDexReference(timestampMs: session + 900 * 60_000, glucoseMgDl: 160)] : []
+                ? [AiDexReference(timestampMs: session + 900 * 60000, glucoseMgDl: 160)] : []
             XCTAssertEqual(
                 a.process(sample: input(i), references: references),
                 b.process(sample: input(i), references: references)
@@ -164,7 +164,7 @@ final class AdaptiveV2Tests: XCTestCase {
 
     func testCheckpointWithWrongVersionIsRejected() throws {
         let model = AiDexAdaptiveV2()
-        for i in 0..<180 { _ = model.process(sample: sample(i)) }
+        for i in 0 ..< 180 { _ = model.process(sample: sample(i)) }
         var checkpoint = try XCTUnwrap(model.snapshot())
 
         // Version is the second 32-bit big-endian word; patch it and repair the CRC.

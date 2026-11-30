@@ -392,13 +392,15 @@ public final class AiDexAdaptiveV2 {
     }
 
     @discardableResult public func restore(_ data: Data) -> Bool {
-        guard data.count >= 32, data.count <= 64 * 1024 else { reset(); return false }
+        guard data.count >= 32, data.count <= 64 * 1024 else { reset()
+            return false }
         let body = data.dropLast(8)
         let expected = Int64(bitPattern: UInt64(AV2CRC32.checksum(body)))
         let trailing = Array(data.suffix(8))
         var actual: UInt64 = 0
         for byte in trailing { actual = (actual << 8) | UInt64(byte) }
-        guard Int64(bitPattern: actual) == expected else { reset(); return false }
+        guard Int64(bitPattern: actual) == expected else { reset()
+            return false }
 
         var reader = AV2BinaryReader(body)
         guard reader.int() == 0x4149_5632, reader.int() == 4,
@@ -406,9 +408,13 @@ public final class AiDexAdaptiveV2 {
               normalizationOrdinal == (normalization == .factoryAssisted ? 0 : 1),
               let restoredSession = reader.long(),
               let restoredTimestamp = reader.long(),
-              let restoredIndex = reader.int() else { reset(); return false }
+              let restoredIndex = reader.int()
+        else { reset()
+            return false }
         guard restoredSession >= 0, restoredIndex >= -1,
-              restoredTimestamp == 0 || restoredTimestamp >= restoredSession else { reset(); return false }
+              restoredTimestamp == 0 || restoredTimestamp >= restoredSession
+        else { reset()
+            return false }
 
         guard let restoredLogScale = reader.double(),
               let restoredOffset = reader.double(),
@@ -418,18 +424,26 @@ public final class AiDexAdaptiveV2 {
               let restoredLastFactory = reader.double(),
               let restoredStableCount = reader.long(),
               let restoredSpread = reader.double(),
-              let restoredDisagreement = reader.double() else { reset(); return false }
+              let restoredDisagreement = reader.double()
+        else { reset()
+            return false }
         guard let restoredPairs = read(&reader, count: 120),
-              let restoredLongPairs = read(&reader, count: 600) else { reset(); return false }
+              let restoredLongPairs = read(&reader, count: 600)
+        else { reset()
+            return false }
 
         guard let restoredReferenceMs = reader.long(), restoredReferenceMs >= 0,
-              let anchorCount = reader.int(), anchorCount >= 0, anchorCount <= 32 else { reset(); return false }
+              let anchorCount = reader.int(), anchorCount >= 0, anchorCount <= 32
+        else { reset()
+            return false }
         var restoredAnchors: [(time: Int64, raw: Double, target: Double)] = []
         var previousTime: Int64 = 0
-        for _ in 0..<anchorCount {
+        for _ in 0 ..< anchorCount {
             guard let time = reader.long(), let raw = reader.double(), let target = reader.double(),
                   time > 0, time <= restoredReferenceMs, time > previousTime,
-                  raw.isFinite, raw > 0, raw <= 6553.5, abs(target) < 70 else { reset(); return false }
+                  raw.isFinite, raw > 0, raw <= 6553.5, abs(target) < 70
+            else { reset()
+                return false }
             restoredAnchors.append((time, raw, target))
             previousTime = time
         }
@@ -443,7 +457,9 @@ public final class AiDexAdaptiveV2 {
               let innovation = reader.double(),
               let measurement = reader.double(),
               let bias = reader.double(),
-              let logSensitivity = reader.double() else { reset(); return false }
+              let logSensitivity = reader.double()
+        else { reset()
+            return false }
         core.factorySensitivity = sensitivity
         core.initialized = initialized
         core.lastIndex = coreIndex
@@ -453,11 +469,12 @@ public final class AiDexAdaptiveV2 {
         core.lastMeasurementVariance = measurement
         core.biasPrior = bias
         core.logSensitivityPrior = logSensitivity
-        core.modeProbability = (0..<4).compactMap { _ in reader.double() }
-        guard core.modeProbability.count == 4 else { reset(); return false }
-        core.modes = (0..<4).map { _ in
-            let x = (0..<AV2.n).compactMap { _ in reader.double() }
-            let p = (0..<AV2.n * AV2.n).compactMap { _ in reader.double() }
+        core.modeProbability = (0 ..< 4).compactMap { _ in reader.double() }
+        guard core.modeProbability.count == 4 else { reset()
+            return false }
+        core.modes = (0 ..< 4).map { _ in
+            let x = (0 ..< AV2.n).compactMap { _ in reader.double() }
+            let p = (0 ..< AV2.n * AV2.n).compactMap { _ in reader.double() }
             return (x, p)
         }
         guard let temperature = reader.double(),
@@ -467,7 +484,9 @@ public final class AiDexAdaptiveV2 {
               let surprise = reader.double(),
               let gap = reader.double(),
               let beforeLast = reader.double(),
-              let lastObservationValue = reader.double() else { reset(); return false }
+              let lastObservationValue = reader.double()
+        else { reset()
+            return false }
         core.lastTemperature = temperature
         core.measurementVariance = coreNoise
         core.reversalEvidence = reversal
@@ -477,10 +496,13 @@ public final class AiDexAdaptiveV2 {
         core.observationBeforeLast = beforeLast
         core.lastObservation = lastObservationValue
 
-        guard reader.bool() != nil else { reset(); return false }
-        for _ in 0..<AV2Modes.count * 3 { _ = reader.float() }
-        guard reader.isAtEnd else { reset(); return false }
-        guard estimator.restore(core) else { reset(); return false }
+        guard reader.bool() != nil else { reset()
+            return false }
+        for _ in 0 ..< AV2Modes.count * 3 { _ = reader.float() }
+        guard reader.isAtEnd else { reset()
+            return false }
+        guard estimator.restore(core) else { reset()
+            return false }
 
         sessionStartMs = restoredSession
         lastTimestampMs = restoredTimestamp
@@ -513,7 +535,7 @@ public final class AiDexAdaptiveV2 {
     private func read(_ reader: inout AV2BinaryReader, count: Int) -> [(Int64, Double, Double)]? {
         guard let total = reader.int(), total >= 0, total <= count else { return nil }
         var result: [(Int64, Double, Double)] = []
-        for _ in 0..<total {
+        for _ in 0 ..< total {
             guard let time = reader.long(), let raw = reader.double(), let factory = reader.double() else { return nil }
             result.append((time, raw, factory))
         }
