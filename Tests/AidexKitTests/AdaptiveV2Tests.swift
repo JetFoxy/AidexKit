@@ -67,6 +67,70 @@ final class AdaptiveV2Tests: XCTestCase {
         XCTAssertEqual(AiDexAlgorithmSelection.fromStorage(9), .adaptiveV2Calibrated)
     }
 
+    func testFactoryOvershootIsNotAGlucoseExcursion() {
+        let baseline = AiDexAdaptiveV2()
+        let overshoot = AiDexAdaptiveV2()
+        for i in 0..<180 {
+            _ = baseline.process(sample: sample(i))
+            _ = overshoot.process(sample: sample(i))
+        }
+        var a: AiDexAdaptiveResult?
+        var b: AiDexAdaptiveResult?
+        for i in 180..<196 {
+            a = baseline.process(sample: sample(i))
+            b = overshoot.process(sample: sample(i, factory: i < 185 ? 200 : 100))
+        }
+        XCTAssertEqual(a?.estimate.glucoseMmol ?? 0, b?.estimate.glucoseMmol ?? -1, accuracy: 0.0001)
+    }
+
+    func testSettledCalibrationHasNarrowBand() {
+        let model = AiDexAdaptiveV2()
+        for i in 0..<180 { _ = model.process(sample: sample(i)) }
+        var last: AiDexAdaptiveResult?
+        for i in 180..<601 { last = model.process(sample: sample(i)) }
+        let width = (last?.estimate.upper90Mmol ?? 0) - (last?.estimate.lower90Mmol ?? 0)
+        XCTAssertLessThan(width, 1.2)
+    }
+
+    func testReferenceOnlyWaitsForATimelyReference() {
+        let model = AiDexAdaptiveV2(normalization: .referenceOnly)
+        XCTAssertNil(model.process(sample: sample(0, raw: 40, factory: 400)))
+
+        let result = model.process(
+            sample: sample(1, raw: 40, factory: 400),
+            references: [AiDexReference(timestampMs: session + 60_000, glucoseMgDl: 120)]
+        )
+        XCTAssertEqual(result?.rawToGlucoseScale ?? 0, 3, accuracy: 0.001)
+        XCTAssertEqual(result?.estimate.glucoseMmol ?? 0, 120 / 18.0182, accuracy: 0.02)
+    }
+
+    func testGapWidensTheInterval() {
+        let normal = AiDexAdaptiveV2()
+        let withGap = AiDexAdaptiveV2()
+        for i in 0..<180 {
+            _ = normal.process(sample: sample(i))
+            _ = withGap.process(sample: sample(i))
+        }
+        let a = normal.process(sample: sample(180))
+        let b = withGap.process(sample: sample(210))
+        let widthA = (a?.estimate.upper90Mmol ?? 0) - (a?.estimate.lower90Mmol ?? 0)
+        let widthB = (b?.estimate.upper90Mmol ?? 0) - (b?.estimate.lower90Mmol ?? 0)
+        XCTAssertGreaterThan(widthB, widthA)
+    }
+
+    func testSustainedDriftLearnsTheNewScale() {
+        let model = AiDexAdaptiveV2()
+        for i in 0..<180 { _ = model.process(sample: sample(i)) }
+        let spike = model.process(sample: sample(180, factory: 200))
+        XCTAssertEqual(spike?.rawToGlucoseScale ?? -1, 1, accuracy: 0.00001)
+
+        var last: AiDexAdaptiveResult?
+        for i in 181..<1601 { last = model.process(sample: sample(i, factory: 120)) }
+        let scale = last?.rawToGlucoseScale ?? 0
+        XCTAssertGreaterThan(scale, 1.17)
+        XCTAssertLessThan(scale, 1.21)
+    }
+
     func testSampleJournalSurvivesReloadAndRejectsCorruption() {
         let store = InMemorySensorStateStore()
         let entry = AiDexSampleJournal.Entry(

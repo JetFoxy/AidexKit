@@ -280,25 +280,31 @@ public final class AiDexAdaptiveV2 {
         guard longPairs.count >= 2 else { return }
         guard let first = longPairs.first?.time, let last = longPairs.last?.time,
               last - first >= 24 * 60 * 60000 else { return }
-        var candidate = offsetTarget
-        var scale = 1.0
+        var slope = 1.0
+        var noise = 18.0
         for _ in 0 ..< 3 {
-            var numerator = 0.0
-            var denominator = 0.0
+            var sumW = 0.0, sumWR = 0.0, sumWRF = 0.0, sumWR2 = 0.0, sumWF = 0.0
             for pair in longPairs {
-                let residual = pair.factory - (scale * pair.raw + candidate)
-                let weight = min(1, 1.345 / max(abs(residual), 1E-6))
-                numerator += weight * (pair.factory - scale * pair.raw)
-                denominator += weight
+                let residual = pair.factory - (slope * pair.raw + offsetTarget)
+                let weight = min(1, 1.345 * noise / max(abs(residual), 1E-6))
+                sumW += weight
+                sumWR += weight * pair.raw
+                sumWR2 += weight * pair.raw * pair.raw
+                sumWF += weight * pair.factory
+                sumWRF += weight * pair.raw * pair.factory
             }
-            guard denominator > 0 else { return }
-            candidate = AV2.clamp(numerator / denominator, -72, 72)
-            var residuals = longPairs.map { abs($0.factory - (scale * $0.raw + candidate)) }
+            let determinant = sumW * sumWR2 - sumWR * sumWR
+            guard determinant != 0, determinant.isFinite else { return }
+            let newSlope = (sumW * sumWRF - sumWR * sumWF) / determinant
+            let newOffset = (sumWR2 * sumWF - sumWR * sumWRF) / determinant
+            guard newSlope > 0, newSlope.isFinite, newOffset.isFinite else { return }
+            slope = newSlope
+            offsetTarget = AV2.clamp(newOffset, -72, 72)
+
+            var residuals = longPairs.map { abs($0.factory - (slope * $0.raw + offsetTarget)) }
             residuals.sort()
-            scale = max(3, 1.4826 * residuals[residuals.count / 2])
+            noise = max(3, 1.4826 * residuals[residuals.count / 2])
         }
-        guard scale > 0 else { return }
-        offsetTarget = candidate
     }
 
     private func median(_ values: [Double]) -> Double? {
