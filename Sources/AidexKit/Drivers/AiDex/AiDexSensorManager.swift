@@ -124,6 +124,7 @@ public final class AiDexSensorManager: NSObject, ObservableObject {
 
     /// Sensor serial number (from advertisement name or discovery)
     private(set) var sensorSerial: String = ""
+    private(set) var advertisedName: String = ""
 
     /// Model/wear data from the sensor's 0x10 startup reply, when available.
     private(set) var startupInfo: AiDexStartupInfo?
@@ -293,6 +294,7 @@ public final class AiDexSensorManager: NSObject, ObservableObject {
         dlog("[AIDEX] ===== ATTACH to peripheral: serial=\(serial) =====")
         logger.info("Attaching to AiDex peripheral: \(serial)")
 
+        advertisedName = peripheral.name ?? serial
         let strippedSerial = AiDexSerialCrypto.stripPrefix(serial)
 
         // If connecting to a different sensor, clear the calibration delta
@@ -942,6 +944,25 @@ public final class AiDexSensorManager: NSObject, ObservableObject {
         phase = .handshaking(step: 0)
 
         let savedKey = AiDexPairKeyVault.load(stateStore, serial: sensorSerial)
+        let observed = Set(
+            (stateStore.string(forKey: "aidex_observed_key_requirements") ?? "")
+                .split(separator: ",")
+                .map(String.init)
+        )
+        guard AiDexSetupKeyGate.mayConnect(
+            serial: sensorSerial,
+            advertisedName: advertisedName,
+            observedRequirements: observed,
+            store: stateStore,
+            hasSavedPairKey: savedKey != nil
+        ) else {
+            let message = "This sensor requires provisioning keys that are not available"
+            phase = .error(message)
+            onError?(message)
+            dlog("[AIDEX] Key gate blocked handshake: \(message)")
+            return
+        }
+
         let action = AiDexRuntimePolicy.startAction(
             hasSavedKey: savedKey != nil,
             bonded: isBonded
@@ -952,7 +973,8 @@ public final class AiDexSensorManager: NSObject, ObservableObject {
             // An unbonded phone can still read F002 with the saved PAIR key. Skipping F001
             // avoids asking a sensor whose single bond slot is held elsewhere to re-pair.
             vendorPairKey = key
-            vendorSNDerivedIV = AiDexSerialCrypto.deriveIV(sn: AiDexSerialCrypto.stripPrefix(sensorSerial))
+            let material = AiDexPairingMaterialRegistry.shared.find(serial: sensorSerial, store: stateStore)
+            vendorSNDerivedIV = material?.iv ?? AiDexSerialCrypto.deriveIV(sn: AiDexSerialCrypto.stripPrefix(sensorSerial))
             f001ChallengeSent = true
             dlog("[AIDEX] Reusing saved PAIR key; reading BOND over F002 without F001")
             triggerBondDataRead()
@@ -994,10 +1016,11 @@ public final class AiDexSensorManager: NSObject, ObservableObject {
             return
         }
 
-        let snSecret = AiDexSerialCrypto.deriveSecret(sn: bareSN)
+        let material = AiDexPairingMaterialRegistry.shared.find(serial: sensorSerial, store: stateStore)
+        let snSecret = material?.secret ?? AiDexSerialCrypto.deriveSecret(sn: bareSN)
         let challengeData = Data(snSecret)
-        // Pre-compute and cache the SN-derived IV for BOND decryption
-        vendorSNDerivedIV = AiDexSerialCrypto.deriveIV(sn: bareSN)
+        // Provisioned material overrides the serial-derived IV on firmware that needs it.
+        vendorSNDerivedIV = material?.iv ?? AiDexSerialCrypto.deriveIV(sn: bareSN)
         dlog("[AIDEX] F001 challenge derived from SN '\(bareSN)': \(AiDexParser.hexString(challengeData))")
         dlog("[AIDEX] SN-derived IV cached: \(AiDexParser.hexString(Data(vendorSNDerivedIV!)))")
 
