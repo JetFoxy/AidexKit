@@ -186,6 +186,47 @@ final class AdaptiveV2Tests: XCTestCase {
         XCTAssertFalse(fresh.restore(repaired))
     }
 
+    func testAdaptiveOutputStaysInsideTheSensorEnvelope() {
+        XCTAssertEqual(AiDexAlgorithmController.plausibleMgDl(0), 20)
+        XCTAssertEqual(AiDexAlgorithmController.plausibleMgDl(1000), 500)
+        XCTAssertEqual(AiDexAlgorithmController.plausibleMgDl(100), 100)
+    }
+
+    func testCalibratedModeReactsToMeterReferences() {
+        let sessionStart = Date(timeIntervalSince1970: 1_790_000_000)
+        let plain = AiDexAlgorithmController(selection: .adaptiveV2, store: InMemorySensorStateStore())
+        let calibrated = AiDexAlgorithmController(selection: .adaptiveV2Calibrated, store: InMemorySensorStateStore())
+
+        func reading(_ controller: AiDexAlgorithmController, _ minute: Int) -> Float {
+            let timestamp = sessionStart.addingTimeInterval(Double(minute) * 60)
+            return controller.glucoseMgDl(
+                for: GlucoseSample(
+                    timestamp: timestamp,
+                    valueMgDl: 100,
+                    rawValue: 100,
+                    rawI1: 10,
+                    rawI2: 10,
+                    sensorGlucose: 100,
+                    sensorSerial: "AIDEXTEST01"
+                ),
+                sessionStart: sessionStart
+            )
+        }
+
+        for minute in 0 ..< 180 {
+            _ = reading(plain, minute)
+            _ = reading(calibrated, minute)
+        }
+        calibrated.setReferences([
+            AiDexReference(
+                timestampMs: Int64(sessionStart.addingTimeInterval(150 * 60).timeIntervalSince1970 * 1000),
+                glucoseMgDl: 140
+            )
+        ])
+
+        XCTAssertGreaterThan(abs(reading(plain, 181) - reading(calibrated, 181)), 0.01)
+    }
+
     func testSampleJournalSurvivesReloadAndRejectsCorruption() {
         let store = InMemorySensorStateStore()
         let entry = AiDexSampleJournal.Entry(

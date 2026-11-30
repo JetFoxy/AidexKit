@@ -11,6 +11,7 @@ public final class AiDexAlgorithmController {
     private var references: [AiDexReference] = []
     private var journal: AiDexSampleJournal?
     private var sessionStartMs: Int64 = 0
+    private let lock = NSLock()
 
     public init(selection: AiDexAlgorithmSelection, store: SensorStateStore? = nil) {
         self.selection = selection
@@ -18,14 +19,25 @@ public final class AiDexAlgorithmController {
         if selection.isAdaptive { rebuild() }
     }
 
+    /// Adaptive estimates must not widen what the loop can act on beyond the
+    /// envelope the sensor driver itself enforces on factory readings.
+    public static func plausibleMgDl(_ value: Float) -> Float {
+        AV2.clamp(value, 20, 500)
+    }
+
     public func select(_ newSelection: AiDexAlgorithmSelection) {
+        lock.lock()
+        defer { lock.unlock() }
         guard newSelection != selection else { return }
         selection = newSelection
         if newSelection.isAdaptive { rebuild() } else { model = nil }
     }
 
     public func setReferences(_ newReferences: [AiDexReference]) {
+        lock.lock()
+        defer { lock.unlock() }
         references = newReferences
+        if selection.usesCalibration { rebuild() }
     }
 
     public func glucoseMgDl(for sample: GlucoseSample, sessionStart: Date?) -> Float {
@@ -34,6 +46,9 @@ public final class AiDexAlgorithmController {
         let startMs = Int64(sessionStart.timeIntervalSince1970 * 1000)
         let timestampMs = Int64((sample.timestamp ?? Date()).timeIntervalSince1970 * 1000)
         guard timestampMs > 0, startMs > 0 else { return sample.valueMgDl }
+
+        lock.lock()
+        defer { lock.unlock() }
 
         if startMs != sessionStartMs {
             sessionStartMs = startMs
@@ -61,7 +76,7 @@ public final class AiDexAlgorithmController {
         let usedReferences = selection.usesCalibration ? references : []
         let result = model.process(sample: input, references: usedReferences)
         guard let result, result.estimate.isUsable else { return sample.valueMgDl }
-        return result.estimate.glucoseMmol * Float(AV2.mgdlPerMmol)
+        return Self.plausibleMgDl(result.estimate.glucoseMmol * Float(AV2.mgdlPerMmol))
     }
 
     private func rebuild() {
@@ -70,6 +85,7 @@ public final class AiDexAlgorithmController {
             model = fresh
             return
         }
+        let replayReferences = selection.usesCalibration ? references : []
         for entry in journal.entries(from: sessionStartMs) {
             let input = AiDexAdaptiveSample(
                 timestampMs: entry.timestampMs,
@@ -78,7 +94,7 @@ public final class AiDexAlgorithmController {
                 factoryMgDl: entry.factoryMgDl,
                 temperatureC: entry.temperatureC
             )
-            _ = fresh.process(sample: input)
+            _ = fresh.process(sample: input, references: replayReferences)
         }
         model = fresh
     }

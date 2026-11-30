@@ -377,10 +377,18 @@ open class SensorCGMManager: CGMManager {
 
     private lazy var algorithmController: AiDexAlgorithmController = {
         let stored = stateStore.integer(forKey: "aidex_algorithm_mode")
-        return AiDexAlgorithmController(
+        let controller = AiDexAlgorithmController(
             selection: AiDexAlgorithmSelection.fromStorage(stored),
             store: stateStore
         )
+        controller.setReferences(state.calibrationPoints.compactMap { point in
+            guard point.isEnabled, point.referenceGlucoseMgDl.isFinite else { return nil }
+            return AiDexReference(
+                timestampMs: Int64(point.timestamp.timeIntervalSince1970 * 1000),
+                glucoseMgDl: point.referenceGlucoseMgDl
+            )
+        })
+        return controller
     }()
 
     public var algorithmSelection: AiDexAlgorithmSelection {
@@ -389,8 +397,20 @@ open class SensorCGMManager: CGMManager {
             algorithmController.select(newValue)
             stateStore.setInteger(newValue.rawValue, forKey: "aidex_algorithm_mode")
             stateStore.commit()
+            syncAdaptiveReferences()
             notifyStateChanged()
         }
+    }
+
+    private func syncAdaptiveReferences() {
+        let references = state.calibrationPoints.compactMap { point -> AiDexReference? in
+            guard point.isEnabled, point.referenceGlucoseMgDl.isFinite else { return nil }
+            return AiDexReference(
+                timestampMs: Int64(point.timestamp.timeIntervalSince1970 * 1000),
+                glucoseMgDl: point.referenceGlucoseMgDl
+            )
+        }
+        algorithmController.setReferences(references)
     }
 
     private func handle(_ sample: GlucoseSample) {
@@ -632,6 +652,7 @@ open class SensorCGMManager: CGMManager {
 
     private func persistCalibrationPoints() {
         mutateState { $0.calibrationPoints = calibrationStore.points }
+        syncAdaptiveReferences()
         notifyStateChanged()
     }
 
@@ -668,6 +689,7 @@ extension SensorCGMManager: CalibrationPointPersistence {
 
     public func saveCalibrationPoints(_ points: [CalibrationPoint]) {
         mutateState { $0.calibrationPoints = points }
+        syncAdaptiveReferences()
     }
 }
 
