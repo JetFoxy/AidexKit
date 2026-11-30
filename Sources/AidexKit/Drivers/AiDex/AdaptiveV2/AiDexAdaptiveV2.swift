@@ -320,4 +320,203 @@ public final class AiDexAdaptiveV2 {
         let deviations = values.map { pow($0 - center, 2) }
         return max(0.0016, median(deviations) ?? 0.0016)
     }
+
+    // MARK: - Checkpoint
+
+    public func snapshot() -> Data? {
+        var writer = AV2BinaryWriter()
+        writer.int(0x4149_5632)
+        writer.int(4)
+        writer.int(Int32(normalization == .factoryAssisted ? 0 : 1))
+        writer.long(sessionStartMs)
+        writer.long(lastTimestampMs)
+        writer.int(Int32(lastIndex))
+
+        writer.double(logScale)
+        writer.double(offset)
+        writer.double(offsetTarget)
+        writer.long(lastTime)
+        writer.double(lastRaw)
+        writer.double(lastFactory)
+        writer.long(stableCount)
+        writer.double(calibrationSpread)
+        writer.double(factoryDisagreement)
+        write(pairs, into: &writer)
+        write(longPairs, into: &writer)
+
+        writer.long(lastReferenceMs)
+        writer.int(Int32(anchors.count))
+        for anchor in anchors {
+            writer.long(anchor.time)
+            writer.double(anchor.raw)
+            writer.double(anchor.target)
+        }
+
+        let core = estimator.checkpoint()
+        writer.float(core.factorySensitivity)
+        writer.bool(core.initialized)
+        writer.int(core.lastIndex)
+        writer.long(core.lastTimestampMs)
+        writer.long(core.lastReferenceTimestampMs)
+        writer.double(core.lastInnovation)
+        writer.double(core.lastMeasurementVariance)
+        writer.double(core.biasPrior)
+        writer.double(core.logSensitivityPrior)
+        for probability in core.modeProbability { writer.double(probability) }
+        for mode in core.modes {
+            for value in mode.x { writer.double(value) }
+            for value in mode.p { writer.double(value) }
+        }
+        writer.double(core.lastTemperature)
+        writer.double(core.measurementVariance)
+        writer.double(core.reversalEvidence)
+        writer.double(core.episodeDistrust)
+        writer.double(core.surpriseVariance)
+        writer.double(core.gapVariance)
+        writer.double(core.observationBeforeLast)
+        writer.double(core.lastObservation)
+
+        let mixture = estimator.latestMixture
+        writer.bool(mixture != nil)
+        if let mixture {
+            for value in mixture.weights { writer.float(Float(value)) }
+            for value in mixture.means { writer.float(Float(value)) }
+            for value in mixture.variances { writer.float(Float(value)) }
+        }
+
+        let checksum = AV2CRC32.checksum(writer.data)
+        writer.long(Int64(bitPattern: UInt64(checksum)))
+        let data = writer.data
+        guard data.count <= 64 * 1024 else { return nil }
+        return data
+    }
+
+    @discardableResult public func restore(_ data: Data) -> Bool {
+        guard data.count >= 32, data.count <= 64 * 1024 else { reset(); return false }
+        let body = data.dropLast(8)
+        let expected = Int64(bitPattern: UInt64(AV2CRC32.checksum(body)))
+        let trailing = Array(data.suffix(8))
+        var actual: UInt64 = 0
+        for byte in trailing { actual = (actual << 8) | UInt64(byte) }
+        guard Int64(bitPattern: actual) == expected else { reset(); return false }
+
+        var reader = AV2BinaryReader(body)
+        guard reader.int() == 0x4149_5632, reader.int() == 4,
+              let normalizationOrdinal = reader.int(),
+              normalizationOrdinal == (normalization == .factoryAssisted ? 0 : 1),
+              let restoredSession = reader.long(),
+              let restoredTimestamp = reader.long(),
+              let restoredIndex = reader.int() else { reset(); return false }
+        guard restoredSession >= 0, restoredIndex >= -1,
+              restoredTimestamp == 0 || restoredTimestamp >= restoredSession else { reset(); return false }
+
+        guard let restoredLogScale = reader.double(),
+              let restoredOffset = reader.double(),
+              let restoredOffsetTarget = reader.double(),
+              let restoredLastTime = reader.long(),
+              let restoredLastRaw = reader.double(),
+              let restoredLastFactory = reader.double(),
+              let restoredStableCount = reader.long(),
+              let restoredSpread = reader.double(),
+              let restoredDisagreement = reader.double() else { reset(); return false }
+        guard let restoredPairs = read(&reader, count: 120),
+              let restoredLongPairs = read(&reader, count: 600) else { reset(); return false }
+
+        guard let restoredReferenceMs = reader.long(), restoredReferenceMs >= 0,
+              let anchorCount = reader.int(), anchorCount >= 0, anchorCount <= 32 else { reset(); return false }
+        var restoredAnchors: [(time: Int64, raw: Double, target: Double)] = []
+        var previousTime: Int64 = 0
+        for _ in 0..<anchorCount {
+            guard let time = reader.long(), let raw = reader.double(), let target = reader.double(),
+                  time > 0, time <= restoredReferenceMs, time > previousTime,
+                  raw.isFinite, raw > 0, raw <= 6553.5, abs(target) < 70 else { reset(); return false }
+            restoredAnchors.append((time, raw, target))
+            previousTime = time
+        }
+
+        var core = AV2EstimatorSnapshot()
+        guard let sensitivity = reader.float(),
+              let initialized = reader.bool(),
+              let coreIndex = reader.int(),
+              let coreTimestamp = reader.long(),
+              let coreReference = reader.long(),
+              let innovation = reader.double(),
+              let measurement = reader.double(),
+              let bias = reader.double(),
+              let logSensitivity = reader.double() else { reset(); return false }
+        core.factorySensitivity = sensitivity
+        core.initialized = initialized
+        core.lastIndex = coreIndex
+        core.lastTimestampMs = coreTimestamp
+        core.lastReferenceTimestampMs = coreReference
+        core.lastInnovation = innovation
+        core.lastMeasurementVariance = measurement
+        core.biasPrior = bias
+        core.logSensitivityPrior = logSensitivity
+        core.modeProbability = (0..<4).compactMap { _ in reader.double() }
+        guard core.modeProbability.count == 4 else { reset(); return false }
+        core.modes = (0..<4).map { _ in
+            let x = (0..<AV2.n).compactMap { _ in reader.double() }
+            let p = (0..<AV2.n * AV2.n).compactMap { _ in reader.double() }
+            return (x, p)
+        }
+        guard let temperature = reader.double(),
+              let coreNoise = reader.double(),
+              let reversal = reader.double(),
+              let distrust = reader.double(),
+              let surprise = reader.double(),
+              let gap = reader.double(),
+              let beforeLast = reader.double(),
+              let lastObservationValue = reader.double() else { reset(); return false }
+        core.lastTemperature = temperature
+        core.measurementVariance = coreNoise
+        core.reversalEvidence = reversal
+        core.episodeDistrust = distrust
+        core.surpriseVariance = surprise
+        core.gapVariance = gap
+        core.observationBeforeLast = beforeLast
+        core.lastObservation = lastObservationValue
+
+        guard reader.bool() != nil else { reset(); return false }
+        for _ in 0..<AV2Modes.count * 3 { _ = reader.float() }
+        guard reader.isAtEnd else { reset(); return false }
+        guard estimator.restore(core) else { reset(); return false }
+
+        sessionStartMs = restoredSession
+        lastTimestampMs = restoredTimestamp
+        lastIndex = Int64(restoredIndex)
+        logScale = restoredLogScale
+        offset = restoredOffset
+        offsetTarget = restoredOffsetTarget
+        lastTime = restoredLastTime
+        lastRaw = restoredLastRaw
+        lastFactory = restoredLastFactory
+        stableCount = restoredStableCount
+        calibrationSpread = restoredSpread
+        factoryDisagreement = restoredDisagreement
+        lastReferenceMs = restoredReferenceMs
+        anchors = restoredAnchors
+        pairs = restoredPairs.map { (time: $0.0, raw: $0.1, factory: $0.2) }
+        longPairs = restoredLongPairs.map { (time: $0.0, raw: $0.1, factory: $0.2) }
+        return true
+    }
+
+    private func write(_ values: [(time: Int64, raw: Double, factory: Double)], into writer: inout AV2BinaryWriter) {
+        writer.int(Int32(values.count))
+        for value in values {
+            writer.long(value.time)
+            writer.double(value.raw)
+            writer.double(value.factory)
+        }
+    }
+
+    private func read(_ reader: inout AV2BinaryReader, count: Int) -> [(Int64, Double, Double)]? {
+        guard let total = reader.int(), total >= 0, total <= count else { return nil }
+        var result: [(Int64, Double, Double)] = []
+        for _ in 0..<total {
+            guard let time = reader.long(), let raw = reader.double(), let factory = reader.double() else { return nil }
+            result.append((time, raw, factory))
+        }
+        return result
+    }
 }

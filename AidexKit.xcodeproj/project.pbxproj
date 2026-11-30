@@ -29,6 +29,7 @@
 		44AF1952CD440A2A6EFF7901 /* AiDexHistoryPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A94575695FA548B2925B75BB /* AiDexHistoryPolicy.swift */; };
 		49C9285A30A7BF33216CBFC8 /* AidexParityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72DB71A2241A475EA0254C2E /* AidexParityTests.swift */; };
 		5257213937F07E944FC931C0 /* AidexKATTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B56CC995C96E28F814494E70 /* AidexKATTests.swift */; };
+		52834684469BAB56CED81492 /* AdaptiveV2Checkpoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4429BE70E1CAA24164FBF4E7 /* AdaptiveV2Checkpoint.swift */; };
 		5759DDAF353414E98206FB8A /* ReconnectBackoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = D92D0B71791D3AC268A10388 /* ReconnectBackoff.swift */; };
 		57B164D091C9AB70C7725677 /* CalibrationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E506C78393EF7C8EB4C7534 /* CalibrationView.swift */; };
 		59451FDC41630C475487D831 /* BluetoothRestoration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D3C05DAE36019A433E08C23 /* BluetoothRestoration.swift */; };
@@ -121,6 +122,7 @@
 		3BE655B23732AC29601C54C8 /* ReconnectBackoffTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReconnectBackoffTests.swift; sourceTree = "<group>"; };
 		42881BEE80B7106F651E5E72 /* AiDexCGMManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AiDexCGMManager.swift; sourceTree = "<group>"; };
 		438DAD42250BB05BB03B50C4 /* AiDexPairKeyVault.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AiDexPairKeyVault.swift; sourceTree = "<group>"; };
+		4429BE70E1CAA24164FBF4E7 /* AdaptiveV2Checkpoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveV2Checkpoint.swift; sourceTree = "<group>"; };
 		4E506C78393EF7C8EB4C7534 /* CalibrationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalibrationView.swift; sourceTree = "<group>"; };
 		558512F162E9F3F2C80B971C /* SensorUICoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorUICoordinator.swift; sourceTree = "<group>"; };
 		55FA0EAB2ABEA7A723AB676D /* SensorTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorTransport.swift; sourceTree = "<group>"; };
@@ -283,6 +285,7 @@
 		49D2BDB62A959C37AEEB316D /* AdaptiveV2 */ = {
 			isa = PBXGroup;
 			children = (
+				4429BE70E1CAA24164FBF4E7 /* AdaptiveV2Checkpoint.swift */,
 				EEB40D224839C404CF7E2192 /* AdaptiveV2Core.swift */,
 				D7C0FEE192D243938CD771D4 /* AdaptiveV2Estimator.swift */,
 				0041F74D218FF4EFA01D5FBF /* AiDexAdaptiveTypes.swift */,
@@ -498,6 +501,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				7EAD0A4508A37A5326F0953B /* AESBlockCipher.swift in Sources */,
+				52834684469BAB56CED81492 /* AdaptiveV2Checkpoint.swift in Sources */,
 				40E5F0F9B52E947E677F899C /* AdaptiveV2Core.swift in Sources */,
 				D8B5F1B1D192B03CD95AC6A3 /* AdaptiveV2Estimator.swift in Sources */,
 				F893B93F39E224A163090015 /* AiDexAdaptiveTypes.swift in Sources */,

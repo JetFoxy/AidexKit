@@ -421,4 +421,75 @@ final class AdaptiveV2Estimator {
             confidence: Float(confidence)
         )
     }
+
+    func checkpoint() -> AV2EstimatorSnapshot {
+        var snapshot = AV2EstimatorSnapshot()
+        snapshot.factorySensitivity = factorySensitivity
+        snapshot.initialized = initialized
+        snapshot.lastIndex = Int32(lastIndex)
+        snapshot.lastTimestampMs = lastTimestampMs
+        snapshot.lastReferenceTimestampMs = lastReferenceTimestampMs
+        snapshot.lastInnovation = lastInnovation
+        snapshot.lastMeasurementVariance = lastMeasurementVariance
+        snapshot.biasPrior = biasPrior
+        snapshot.logSensitivityPrior = logSensitivityPrior
+        snapshot.modeProbability = modeProbability
+        snapshot.modes = modes.map { ($0.x, $0.p) }
+        snapshot.lastTemperature = lastTemperature
+        snapshot.measurementVariance = measurementVariance
+        snapshot.reversalEvidence = reversalEvidence
+        snapshot.episodeDistrust = episodeDistrust
+        snapshot.surpriseVariance = surpriseVariance
+        snapshot.gapVariance = gapVariance
+        snapshot.observationBeforeLast = observationBeforeLast
+        snapshot.lastObservation = lastObservation
+        return snapshot
+    }
+
+    @discardableResult func restore(_ snapshot: AV2EstimatorSnapshot) -> Bool {
+        guard abs(snapshot.factorySensitivity - factorySensitivity) <= 1e-4 else { return false }
+        guard snapshot.modes.count == AV2Modes.count else { return false }
+        if snapshot.initialized {
+            guard snapshot.lastIndex >= 0 else { return false }
+            guard snapshot.modeProbability.count == AV2Modes.count,
+                  snapshot.modeProbability.allSatisfy({ $0.isFinite && $0 >= 0 && $0 <= 1 }),
+                  abs(snapshot.modeProbability.reduce(0, +) - 1) <= 1e-3 else { return false }
+            for mode in snapshot.modes {
+                guard mode.x.count == AV2.n, mode.p.count == AV2.n * AV2.n,
+                      mode.x.allSatisfy(\.isFinite), mode.p.allSatisfy(\.isFinite) else { return false }
+            }
+        }
+        guard snapshot.measurementVariance.isFinite,
+              snapshot.measurementVariance >= 0.004, snapshot.measurementVariance <= 1.6 else { return false }
+
+        initialized = snapshot.initialized
+        lastIndex = Int(snapshot.lastIndex)
+        lastTimestampMs = snapshot.lastTimestampMs
+        lastReferenceTimestampMs = snapshot.lastReferenceTimestampMs
+        lastInnovation = snapshot.lastInnovation
+        lastMeasurementVariance = snapshot.lastMeasurementVariance
+        biasPrior = snapshot.biasPrior
+        logSensitivityPrior = snapshot.logSensitivityPrior
+        modeProbability = snapshot.modeProbability
+        modes = snapshot.modes.map { x, p in
+            var g = AV2Gaussian()
+            g.x = x
+            g.p = p
+            g.symmetrize()
+            return g
+        }
+        lastTemperature = snapshot.lastTemperature
+        measurementVariance = snapshot.measurementVariance
+        reversalEvidence = snapshot.reversalEvidence
+        episodeDistrust = snapshot.episodeDistrust
+        surpriseVariance = snapshot.surpriseVariance
+        gapVariance = snapshot.gapVariance
+        observationBeforeLast = snapshot.observationBeforeLast
+        lastObservation = snapshot.lastObservation
+        mixed = (0..<AV2Modes.count).map { _ in AV2Gaussian() }
+        // The mixture is rebuilt on the next process() call; combine() returns the
+        // public estimate, not the internal mixture.
+        latestMixture = nil
+        return true
+    }
 }

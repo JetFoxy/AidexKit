@@ -131,6 +131,61 @@ final class AdaptiveV2Tests: XCTestCase {
         XCTAssertLessThan(scale, 1.21)
     }
 
+    func testSnapshotContinuesExactly() throws {
+        func input(_ i: Int) -> AiDexAdaptiveSample {
+            sample(
+                i,
+                raw: 105 + 15 * Float(sin(Double(i) / 60)),
+                factory: i < 180 ? 105 : 150
+            )
+        }
+
+        let a = AiDexAdaptiveV2()
+        for i in 0...600 {
+            var references: [AiDexReference] = []
+            if i == 300 { references.append(AiDexReference(timestampMs: session + 300 * 60_000, glucoseMgDl: 155)) }
+            if i == 500 { references.append(AiDexReference(timestampMs: session + 500 * 60_000, glucoseMgDl: 145)) }
+            _ = a.process(sample: input(i), references: references)
+        }
+        let checkpoint = try XCTUnwrap(a.snapshot())
+
+        let b = AiDexAdaptiveV2()
+        XCTAssertTrue(b.restore(checkpoint))
+
+        for i in 601...1600 {
+            let references: [AiDexReference] = i == 900
+                ? [AiDexReference(timestampMs: session + 900 * 60_000, glucoseMgDl: 160)] : []
+            XCTAssertEqual(
+                a.process(sample: input(i), references: references),
+                b.process(sample: input(i), references: references)
+            )
+        }
+    }
+
+    func testCheckpointWithWrongVersionIsRejected() throws {
+        let model = AiDexAdaptiveV2()
+        for i in 0..<180 { _ = model.process(sample: sample(i)) }
+        var checkpoint = try XCTUnwrap(model.snapshot())
+
+        // Version is the second 32-bit big-endian word; patch it and repair the CRC.
+        let start = checkpoint.startIndex
+        checkpoint[start + 7] = 3
+        let body = checkpoint.dropLast(8)
+        let crc = AV2CRC32.checksum(body)
+        var repaired = Data(body)
+        repaired.append(UInt8(truncatingIfNeeded: crc >> 56))
+        repaired.append(UInt8(truncatingIfNeeded: crc >> 48))
+        repaired.append(UInt8(truncatingIfNeeded: crc >> 40))
+        repaired.append(UInt8(truncatingIfNeeded: crc >> 32))
+        repaired.append(UInt8(truncatingIfNeeded: crc >> 24))
+        repaired.append(UInt8(truncatingIfNeeded: crc >> 16))
+        repaired.append(UInt8(truncatingIfNeeded: crc >> 8))
+        repaired.append(UInt8(truncatingIfNeeded: crc))
+
+        let fresh = AiDexAdaptiveV2()
+        XCTAssertFalse(fresh.restore(repaired))
+    }
+
     func testSampleJournalSurvivesReloadAndRejectsCorruption() {
         let store = InMemorySensorStateStore()
         let entry = AiDexSampleJournal.Entry(
