@@ -392,6 +392,7 @@ public final class AiDexSensorManager: NSObject, ObservableObject {
                     let status = response[1]
                     if status == 0x01 {
                         dlog("[AIDEX] DELETE_BOND: sensor acknowledged — bond cleared on sensor side")
+                        AiDexPairKeyVault.clear(self.stateStore, serial: self.sensorSerial)
                     } else {
                         dlog("[AIDEX] DELETE_BOND: sensor responded with status=0x\(String(status, radix: 16))")
                     }
@@ -931,8 +932,24 @@ public final class AiDexSensorManager: NSObject, ObservableObject {
         f001ChallengeSent = false
         phase = .handshaking(step: 0)
 
-        // Send F001 challenge immediately — no priming read needed for vendor path
-        sendF001Challenge()
+        let savedKey = AiDexPairKeyVault.load(stateStore, serial: sensorSerial)
+        let action = AiDexRuntimePolicy.startAction(
+            hasSavedKey: savedKey != nil,
+            bonded: isBonded
+        )
+
+        switch (action, savedKey) {
+        case let (.useSavedKey, key?):
+            // An unbonded phone can still read F002 with the saved PAIR key. Skipping F001
+            // avoids asking a sensor whose single bond slot is held elsewhere to re-pair.
+            vendorPairKey = key
+            vendorSNDerivedIV = AiDexSerialCrypto.deriveIV(sn: AiDexSerialCrypto.stripPrefix(sensorSerial))
+            f001ChallengeSent = true
+            dlog("[AIDEX] Reusing saved PAIR key; reading BOND over F002 without F001")
+            triggerBondDataRead()
+        default:
+            sendF001Challenge()
+        }
     }
 
     /// Send the F001 challenge to initiate vendor-native key exchange.
@@ -1781,6 +1798,7 @@ public final class AiDexSensorManager: NSObject, ObservableObject {
                 vendorSessionKey = sessionKey
                 vendorBondDecrypted = true
                 awaitingBondRead = false
+                AiDexPairKeyVault.saveValidated(stateStore, serial: sensorSerial, key: pairKey)
                 dlog("[AIDEX] ===== VENDOR BOND DECRYPTED! Session key: \(AiDexParser.hexString(Data(sessionKey))) =====")
                 dlog("[AIDEX] Vendor-native key exchange complete. Session key will be used for F003 decryption.")
 

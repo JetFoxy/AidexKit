@@ -121,4 +121,55 @@ final class AidexParityTests: XCTestCase {
         XCTAssertEqual(AiDexHeartbeat.identifier(uuid), uuid)
         XCTAssertEqual(AiDexHeartbeat.identifier(uuid.lowercased()), uuid)
     }
+
+    func testPairKeyVaultSavesLoadsAndRefusesConflicts() {
+        let store = InMemorySensorStateStore()
+        let key = [UInt8](repeating: 0xAB, count: 16)
+
+        XCTAssertTrue(AiDexPairKeyVault.saveIfAbsent(store, serial: "AiDEX X-AIDEXTEST01", key: key))
+        XCTAssertEqual(AiDexPairKeyVault.load(store, serial: "AIDEXTEST01"), key)
+
+        XCTAssertFalse(
+            AiDexPairKeyVault.saveIfAbsent(store, serial: "AIDEXTEST01", key: [UInt8](repeating: 0xCD, count: 16))
+        )
+        XCTAssertEqual(AiDexPairKeyVault.load(store, serial: "AIDEXTEST01"), key)
+
+        AiDexPairKeyVault.clear(store, serial: "AIDEXTEST01")
+        XCTAssertNil(AiDexPairKeyVault.load(store, serial: "AIDEXTEST01"))
+    }
+
+    func testRuntimePolicyChoosesSavedKeyBeforeFreshPair() {
+        XCTAssertEqual(
+            AiDexRuntimePolicy.startAction(hasSavedKey: false),
+            .freshPair
+        )
+        XCTAssertEqual(
+            AiDexRuntimePolicy.startAction(hasSavedKey: true, resetPending: true),
+            .freshPair
+        )
+        XCTAssertEqual(
+            AiDexRuntimePolicy.startAction(hasSavedKey: true, savedKeyExhausted: true, bonded: true),
+            .freshPair
+        )
+        XCTAssertEqual(
+            AiDexRuntimePolicy.startAction(hasSavedKey: true, savedKeyExhausted: true, bonded: false),
+            .useSavedKey
+        )
+        XCTAssertEqual(AiDexRuntimePolicy.startAction(hasSavedKey: true), .useSavedKey)
+
+        XCTAssertEqual(AiDexRuntimePolicy.failureAction(failures: 1, maxFailures: 3), .retryCleanGATT)
+        XCTAssertEqual(
+            AiDexRuntimePolicy.failureAction(failures: 3, maxFailures: 3, freshPairAfterReset: true),
+            .restoreSavedKey
+        )
+        XCTAssertEqual(
+            AiDexRuntimePolicy.failureAction(failures: 3, maxFailures: 3, usedSavedKey: true, bonded: true),
+            .replaceSavedKey
+        )
+        XCTAssertEqual(AiDexRuntimePolicy.failureAction(failures: 3, maxFailures: 3), .broadcastOnly)
+
+        XCTAssertEqual(AiDexRuntimePolicy.shortBondAction(replyLength: 17, rereads: 0, maxRereads: 1), .accept)
+        XCTAssertEqual(AiDexRuntimePolicy.shortBondAction(replyLength: 1, rereads: 0, maxRereads: 1), .reread)
+        XCTAssertEqual(AiDexRuntimePolicy.shortBondAction(replyLength: 1, rereads: 1, maxRereads: 1), .failKeyExchange)
+    }
 }
