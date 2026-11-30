@@ -376,7 +376,7 @@ public final class AiDexSensorManager: NSObject, ObservableObject {
     /// 3. Clear any locally saved pairing keys/session state
     ///
     /// Returns true if the command was sent (via either path).
-    @discardableResult public func attemptSensorUnbind() -> Bool {
+    @discardableResult public func attemptSensorUnbind(completion: ((Bool) -> Void)? = nil) -> Bool {
         guard peripheral != nil else {
             dlog("[AIDEX] Cannot unbind: no peripheral")
             return false
@@ -393,8 +393,10 @@ public final class AiDexSensorManager: NSObject, ObservableObject {
                     if status == 0x01 {
                         dlog("[AIDEX] DELETE_BOND: sensor acknowledged — bond cleared on sensor side")
                         AiDexPairKeyVault.clear(self.stateStore, serial: self.sensorSerial)
+                        completion?(true)
                     } else {
                         dlog("[AIDEX] DELETE_BOND: sensor responded with status=0x\(String(status, radix: 16))")
+                        completion?(false)
                     }
                 }
             }
@@ -415,6 +417,7 @@ public final class AiDexSensorManager: NSObject, ObservableObject {
             ? .withoutResponse : .withResponse
         peripheral.writeValue(unbindCommand, for: char, type: writeType)
         dlog("[AIDEX] Sent DELETE_BOND PLAINTEXT fallback [0x0F, 0x02] to \(charName) (no session key for F002)")
+        completion?(false) // no ACK channel on the maintenance write
         return true
     }
 
@@ -425,10 +428,13 @@ public final class AiDexSensorManager: NSObject, ObservableObject {
     /// Falls back to plaintext maintenance write if no session key exists.
     ///
     /// Returns true if the command was sent.
-    @discardableResult public func sendUserDeleteBond() -> Bool {
-        let sent = attemptSensorUnbind()
+    @discardableResult public func sendUserDeleteBond(completion: ((Bool) -> Void)? = nil) -> Bool {
+        let sent = attemptSensorUnbind { acknowledged in
+            completion?(acknowledged)
+        }
         if !sent {
             dlog("[AIDEX] sendUserDeleteBond FAILED: no F002 session key and no maintenance write characteristic")
+            completion?(false)
         }
         return sent
     }

@@ -36,13 +36,14 @@ final class AidexParityTests: XCTestCase {
     }
 
     func testReadingPolicyRejectsUnknownOrFutureTimestamps() {
-        let startMs: Int64 = 1_789_999_000_000
+        let nowStartMs: Int64 = 1_790_000_000_000
+        let earlierStartMs: Int64 = 1_789_999_000_000
 
         XCTAssertNil(AiDexReadingGuard.sensorTimestamp(startTimeMs: 0, offsetMinutes: 2, now: now))
-        XCTAssertNil(AiDexReadingGuard.sensorTimestamp(startTimeMs: startMs, offsetMinutes: -1, now: now))
-        XCTAssertNil(AiDexReadingGuard.sensorTimestamp(startTimeMs: startMs, offsetMinutes: 11, now: now))
+        XCTAssertNil(AiDexReadingGuard.sensorTimestamp(startTimeMs: nowStartMs, offsetMinutes: -1, now: now))
+        XCTAssertNil(AiDexReadingGuard.sensorTimestamp(startTimeMs: nowStartMs, offsetMinutes: 11, now: now))
         XCTAssertEqual(
-            AiDexReadingGuard.sensorTimestamp(startTimeMs: startMs, offsetMinutes: 2, now: now),
+            AiDexReadingGuard.sensorTimestamp(startTimeMs: earlierStartMs, offsetMinutes: 2, now: now),
             Date(timeIntervalSince1970: 1_789_999_120)
         )
         XCTAssertFalse(AiDexReadingGuard.isAcceptable(now.addingTimeInterval(601), now: now))

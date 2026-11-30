@@ -8,6 +8,8 @@ struct SensorSettingsView: View {
     let deleteCGM: () -> Void
 
     @State private var showingDeleteConfirmation = false
+    @State private var showingResetConfirmation = false
+    @State private var showingUnpairConfirmation = false
 
     var body: some View {
         List {
@@ -44,6 +46,15 @@ struct SensorSettingsView: View {
 
             deviceSection
 
+            Section("Sensor actions") {
+                Button("Reset sensor", role: .destructive) {
+                    showingResetConfirmation = true
+                }
+                Button("Unpair sensor", role: .destructive) {
+                    showingUnpairConfirmation = true
+                }
+            }
+
             Section {
                 Button("Delete CGM", role: .destructive) {
                     showingDeleteConfirmation = true
@@ -65,6 +76,26 @@ struct SensorSettingsView: View {
             Button("Delete CGM", role: .destructive, action: deleteCGM)
         } message: {
             Text("Trio will stop receiving readings from this sensor. Its calibration history is deleted with it.")
+        }
+        .confirmationDialog(
+            "Reset this sensor?",
+            isPresented: $showingResetConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Reset sensor", role: .destructive) { viewModel.resetSensor() }
+        } message: {
+            Text("The sensor's stored history is cleared and it restarts its warm-up. The current session cannot be recovered.")
+        }
+        .confirmationDialog(
+            "Unpair this sensor?",
+            isPresented: $showingUnpairConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Unpair sensor", role: .destructive) { viewModel.unpairSensor() }
+        } message: {
+            Text(
+                "The sensor clears its vendor bond. You may also need to forget it in the system Bluetooth settings before pairing again."
+            )
         }
     }
 

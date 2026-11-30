@@ -155,4 +155,12 @@ import LoopKitUI
     public func deleteSensor() {
         manager.deleteManager()
     }
+
+    public func resetSensor() {
+        (manager.driver as? AiDexSensorManager)?.sendResetSensor()
+    }
+
+    public func unpairSensor() {
+        (manager.driver as? AiDexSensorManager)?.sendUserDeleteBond()
+    }
 }

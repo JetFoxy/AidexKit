@@ -575,8 +575,39 @@ open class SensorCGMManager: CGMManager {
     // MARK: - Deletion
 
     public func delete() async {
+        if let aidex = driver as? AiDexSensorManager {
+            let acknowledged = await withCheckedContinuation { continuation in
+                let gate = OnceGate()
+                aidex.sendUserDeleteBond { confirmed in
+                    guard gate.claim() else { return }
+                    continuation.resume(returning: confirmed)
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                    guard gate.claim() else { return }
+                    continuation.resume(returning: false)
+                }
+            }
+            if !acknowledged {
+                // The sensor-side bond is still live; the saved key must survive so the user
+                // can re-add the same sensor without losing its credential.
+                dlog("AiDex DELETE_BOND not acknowledged; keeping stored PAIR key")
+            }
+        }
         transport.disconnect()
         await delegate.delegate?.cgmManagerWantsDeletion(self)
+    }
+
+    private final class OnceGate {
+        private let lock = NSLock()
+        private var used = false
+
+        func claim() -> Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            guard !used else { return false }
+            used = true
+            return true
+        }
     }
 
     public func deleteManager() {
