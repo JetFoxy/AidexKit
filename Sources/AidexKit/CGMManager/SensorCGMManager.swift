@@ -377,7 +377,10 @@ open class SensorCGMManager: CGMManager {
 
     private lazy var algorithmController: AiDexAlgorithmController = {
         let stored = stateStore.integer(forKey: "aidex_algorithm_mode")
-        return AiDexAlgorithmController(selection: AiDexAlgorithmSelection.fromStorage(stored))
+        return AiDexAlgorithmController(
+            selection: AiDexAlgorithmSelection.fromStorage(stored),
+            store: stateStore
+        )
     }()
 
     public var algorithmSelection: AiDexAlgorithmSelection {

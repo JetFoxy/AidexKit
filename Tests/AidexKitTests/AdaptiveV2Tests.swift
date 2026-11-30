@@ -66,4 +66,27 @@ final class AdaptiveV2Tests: XCTestCase {
         XCTAssertEqual(AiDexAlgorithmSelection.fromStorage(8), .adaptiveV2)
         XCTAssertEqual(AiDexAlgorithmSelection.fromStorage(9), .adaptiveV2Calibrated)
     }
+
+    func testSampleJournalSurvivesReloadAndRejectsCorruption() {
+        let store = InMemorySensorStateStore()
+        let entry = AiDexSampleJournal.Entry(
+            timestampMs: session,
+            sessionStartMs: session,
+            factoryMgDl: 100,
+            rawMgDl: 100,
+            temperatureC: 34
+        )
+
+        var journal = AiDexSampleJournal(store: store)
+        journal.append(entry)
+        XCTAssertEqual(AiDexSampleJournal(store: store).entries, [entry])
+
+        guard let data = store.data(forKey: "aidex_sample_journal_v1") else {
+            return XCTFail("journal payload missing")
+        }
+        var corrupt = data
+        corrupt[corrupt.count / 2] ^= 1
+        store.setData(corrupt, forKey: "aidex_sample_journal_v1")
+        XCTAssertTrue(AiDexSampleJournal(store: store).entries.isEmpty)
+    }
 }
