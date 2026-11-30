@@ -1,0 +1,127 @@
+import AidexKit
+import SwiftUI
+
+/// Sensor status, with calibration one tap away.
+struct SensorSettingsView: View {
+    @ObservedObject var viewModel: SensorSettingsViewModel
+    let didFinish: () -> Void
+    let deleteCGM: () -> Void
+
+    @State private var showingDeleteConfirmation = false
+
+    var body: some View {
+        List {
+            statusSection
+
+            if viewModel.supportsManualCalibration {
+                Section {
+                    NavigationLink {
+                        CalibrationView(viewModel: viewModel)
+                    } label: {
+                        HStack {
+                            Text("Calibration")
+                            Spacer()
+                            Text(calibrationSummary)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+
+            deviceSection
+
+            Section {
+                Button("Delete CGM", role: .destructive) {
+                    showingDeleteConfirmation = true
+                }
+            }
+        }
+        .navigationTitle(viewModel.sensorType.displayName)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done", action: didFinish)
+            }
+        }
+        .onAppear { viewModel.refresh() }
+        .confirmationDialog(
+            "Delete this CGM?",
+            isPresented: $showingDeleteConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Delete CGM", role: .destructive, action: deleteCGM)
+        } message: {
+            Text("Trio will stop receiving readings from this sensor. Its calibration history is deleted with it.")
+        }
+    }
+
+    private var calibrationSummary: String {
+        let count = viewModel.calibrationPoints.filter(\.isEnabled).count
+        switch count {
+        case 0: return "None"
+        case 1: return "1 point"
+        default: return "\(count) points"
+        }
+    }
+
+    @ViewBuilder private var statusSection: some View {
+        Section("Status") {
+            LabeledContent("Connection", value: viewModel.snapshot?.connectionStatus ?? "unknown")
+
+            if let info = viewModel.snapshot?.sensorInfo {
+                LabeledContent("Sensor", value: info.serial)
+                LabeledContent("Day", value: info.startDateVerified ? info.daysDisplay : "Unknown")
+
+                if info.status == .warmingUp, let end = viewModel.warmupEndDate {
+                    LabeledContent("Warm-up") {
+                        Text(end, style: .relative)
+                    }
+                    Text("Readings appear once warm-up ends. Calibration is not accepted until then.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                if info.status == .expired {
+                    Label(
+                        "This sensor has reached the end of its rated life.",
+                        systemImage: "exclamationmark.triangle"
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+                }
+
+                if info.startDateVerified {
+                    ProgressView(value: Double(info.progress))
+                        .tint(info.progress > 0.9 ? .orange : .accentColor)
+                }
+
+                if let lastReading = info.lastReading {
+                    LabeledContent(
+                        "Last reading",
+                        value: lastReading.formatted(date: .omitted, time: .shortened)
+                    )
+                }
+            } else {
+                Text("No sensor paired.").foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder private var deviceSection: some View {
+        if let snapshot = viewModel.snapshot {
+            Section("Device") {
+                if snapshot.batteryPercent >= 0 {
+                    LabeledContent("Battery", value: "\(snapshot.batteryPercent)%")
+                }
+                if !snapshot.firmwareVersion.isEmpty {
+                    LabeledContent("Firmware", value: snapshot.firmwareVersion)
+                }
+                if !snapshot.hardwareVersion.isEmpty {
+                    LabeledContent("Hardware", value: snapshot.hardwareVersion)
+                }
+                if !snapshot.vendorModel.isEmpty {
+                    LabeledContent("Model", value: snapshot.vendorModel)
+                }
+            }
+        }
+    }
+}

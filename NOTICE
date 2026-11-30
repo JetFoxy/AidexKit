@@ -1,0 +1,21 @@
+AidexKit — CGM driver for AiDex X, LinX and LumiFlex sensors.
+
+Provenance
+----------
+The driver sources in `Sources/AidexKit/Drivers/AiDex/` and the shared CGM
+plumbing were written by the repository author for the iGlucco project, were
+ported into Trio's former `TrioSensorKit`, and were moved into this standalone
+kit without changing the sensor protocol, warm-up policy or calibration math.
+
+No source code from xdrip-plus (GPL-3.0) is included in this repository.
+xdrip-plus was consulted only as a behavioural reference during verification;
+the timestamp guard in `Sources/AidexKit/Core/AiDexReadingGuard.swift` is an
+independent implementation.
+
+Protocol facts such as GATT UUIDs, opcodes, CRC parameters and frame layouts
+are facts about the vendor protocol, not copyrighted expression. Placeholders
+are used wherever a real sensor serial or derived key would otherwise appear.
+
+Licence
+-------
+MIT — see `LICENSE`.
