@@ -24,9 +24,11 @@
 		38D5A8E6361F369F5DB55DD7 /* SensorSettingsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8766A40E404005E709A7B590 /* SensorSettingsViewModel.swift */; };
 		3AA8210C227B16210E83DEF9 /* SensorCGMManagerRestoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F663A6F4DC675B40143C435 /* SensorCGMManagerRestoreTests.swift */; };
 		3BF6F6AA4A28B4C788368B66 /* AiDexReadingGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 327169EC74A467808371C0C4 /* AiDexReadingGuard.swift */; };
+		40E5F0F9B52E947E677F899C /* AdaptiveV2Core.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEB40D224839C404CF7E2192 /* AdaptiveV2Core.swift */; };
 		42F18FC78EDB02A482AA7B75 /* CalibrationStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0477A9B1239AC62AD8C49524 /* CalibrationStoreTests.swift */; };
 		44AF1952CD440A2A6EFF7901 /* AiDexHistoryPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A94575695FA548B2925B75BB /* AiDexHistoryPolicy.swift */; };
 		49C9285A30A7BF33216CBFC8 /* AidexParityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72DB71A2241A475EA0254C2E /* AidexParityTests.swift */; };
+		5257213937F07E944FC931C0 /* AidexKATTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B56CC995C96E28F814494E70 /* AidexKATTests.swift */; };
 		5759DDAF353414E98206FB8A /* ReconnectBackoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = D92D0B71791D3AC268A10388 /* ReconnectBackoff.swift */; };
 		57B164D091C9AB70C7725677 /* CalibrationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E506C78393EF7C8EB4C7534 /* CalibrationView.swift */; };
 		59451FDC41630C475487D831 /* BluetoothRestoration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D3C05DAE36019A433E08C23 /* BluetoothRestoration.swift */; };
@@ -48,22 +50,27 @@
 		A7C423ABA62BDC1E2169B6D0 /* SensorKitFileLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = D381B3DDBC92BDFC3141DE61 /* SensorKitFileLog.swift */; };
 		AD8337BD4CDFE98ED259534A /* AiDexConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = D17D37FA8AA0E0CAA8A14084 /* AiDexConstants.swift */; };
 		B2D33FE94167176A18688A98 /* SensorCGMManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78A267BD7A76C5FB8F8D0035 /* SensorCGMManager.swift */; };
+		B677A29181E38E047B14DA2A /* AiDexAdaptiveV2.swift in Sources */ = {isa = PBXBuildFile; fileRef = C47262DC619F0EF2401DD2E3 /* AiDexAdaptiveV2.swift */; };
 		B727B68E9470FBA43443301E /* SensorUICoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 558512F162E9F3F2C80B971C /* SensorUICoordinator.swift */; };
 		B7E8DA993BFA8999A590A69D /* AiDexProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C842A67C1E2657CB2694923 /* AiDexProtocol.swift */; };
+		BF7B2E06E4EE85177A8DBE16 /* AdaptiveV2Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 296AC2834737E68092C94FF2 /* AdaptiveV2Tests.swift */; };
 		CC49AAC8A3170F9C184AB95B /* SensorPairingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01C32761B490877961A29D31 /* SensorPairingView.swift */; };
 		CDE6FFFC7AB88A1190237C1F /* AidexKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E3219E6976A5B677342B6981 /* AidexKit.framework */; };
 		CFC084ADC5C5D91F91CF6442 /* AiDexRuntimePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68DD62121761D8CB80537A62 /* AiDexRuntimePolicy.swift */; };
 		D321B09F89CCEA3F67619A02 /* AiDexHostPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59C3D97DEFA728B38767221A /* AiDexHostPolicy.swift */; };
+		D8B5F1B1D192B03CD95AC6A3 /* AdaptiveV2Estimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C0FEE192D243938CD771D4 /* AdaptiveV2Estimator.swift */; };
 		D8E0192C426B373B55B758FD /* AiDexPairKeyVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = 438DAD42250BB05BB03B50C4 /* AiDexPairKeyVault.swift */; };
 		DA02B132033987ECE2407D88 /* GlucoseEntryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6C42EA0DBA0DFD02ACE2B53 /* GlucoseEntryTests.swift */; };
 		DA33DF77E5AAC1788C7AEC9C /* AidexKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E3219E6976A5B677342B6981 /* AidexKit.framework */; };
 		DBC6CE98CC3935D129DF377D /* LoopKitUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9E71B9695786F59ED664F5FA /* LoopKitUI.framework */; };
 		DD2905AEE7B93837C400EC95 /* SensorStateCommitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57B70F07F25D12CE5DC5F0D8 /* SensorStateCommitTests.swift */; };
 		DE68E4923FDBBC8615DB645D /* ReconnectBackoffTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BE655B23732AC29601C54C8 /* ReconnectBackoffTests.swift */; };
+		E01160C881C03008A9C4E812 /* AiDexAlgorithmController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A61A13C3B815B4723E48D2F7 /* AiDexAlgorithmController.swift */; };
 		E252066AC6B78384BE5DF493 /* AiDexCGMManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42881BEE80B7106F651E5E72 /* AiDexCGMManager.swift */; };
 		E5B23C458D7B9F2850B6AB6D /* WeakObserverList.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FDD866F1E9E77179058A35 /* WeakObserverList.swift */; };
 		F016639CE564993D298A852E /* SensorStateStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C24D6741845714B95A9F1B4E /* SensorStateStore.swift */; };
 		F581A6FED857FB61E3C86EF5 /* SensorCGMManagerState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF305F11322B38B990FE0799 /* SensorCGMManagerState.swift */; };
+		F893B93F39E224A163090015 /* AiDexAdaptiveTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0041F74D218FF4EFA01D5FBF /* AiDexAdaptiveTypes.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -98,12 +105,14 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0041F74D218FF4EFA01D5FBF /* AiDexAdaptiveTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AiDexAdaptiveTypes.swift; sourceTree = "<group>"; };
 		01C32761B490877961A29D31 /* SensorPairingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorPairingView.swift; sourceTree = "<group>"; };
 		0477A9B1239AC62AD8C49524 /* CalibrationStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalibrationStoreTests.swift; sourceTree = "<group>"; };
 		0E5D7DC2777D13F44DDC720B /* AidexKitTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = AidexKitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		0EB113575DE89ED8D8C432B3 /* SensorCGMManagerStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorCGMManagerStateTests.swift; sourceTree = "<group>"; };
 		268946DD0B94334AEA5FA150 /* CalibrationEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalibrationEngine.swift; sourceTree = "<group>"; };
 		286435A8883265C3FCB078F8 /* AiDexHistoryFetch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AiDexHistoryFetch.swift; sourceTree = "<group>"; };
+		296AC2834737E68092C94FF2 /* AdaptiveV2Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveV2Tests.swift; sourceTree = "<group>"; };
 		2CF2E0D6BFF4050370997D49 /* CalibrationEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalibrationEngineTests.swift; sourceTree = "<group>"; };
 		31D55F10E38741A2D8D33F07 /* SensorCGMManager+UI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SensorCGMManager+UI.swift"; sourceTree = "<group>"; };
 		327169EC74A467808371C0C4 /* AiDexReadingGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AiDexReadingGuard.swift; sourceTree = "<group>"; };
@@ -135,16 +144,20 @@
 		9E013204E5E0BF5A6C4EEBA1 /* CalibrationPoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalibrationPoint.swift; sourceTree = "<group>"; };
 		9E71B9695786F59ED664F5FA /* LoopKitUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = LoopKitUI.framework; sourceTree = "<group>"; };
 		A27A57115404F4FBE3A672A2 /* CalibrationGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalibrationGuard.swift; sourceTree = "<group>"; };
+		A61A13C3B815B4723E48D2F7 /* AiDexAlgorithmController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AiDexAlgorithmController.swift; sourceTree = "<group>"; };
 		A94575695FA548B2925B75BB /* AiDexHistoryPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AiDexHistoryPolicy.swift; sourceTree = "<group>"; };
 		AB2DE243FDF564699B45A631 /* AESBlockCipher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AESBlockCipher.swift; sourceTree = "<group>"; };
 		ACE7BE604B1C5FA53797B42B /* LoopKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = LoopKit.framework; sourceTree = "<group>"; };
 		AF305F11322B38B990FE0799 /* SensorCGMManagerState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorCGMManagerState.swift; sourceTree = "<group>"; };
+		B56CC995C96E28F814494E70 /* AidexKATTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AidexKATTests.swift; sourceTree = "<group>"; };
 		C0FDD866F1E9E77179058A35 /* WeakObserverList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeakObserverList.swift; sourceTree = "<group>"; };
 		C244D0084E5732D0C5D78277 /* CalibrationStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalibrationStore.swift; sourceTree = "<group>"; };
 		C24D6741845714B95A9F1B4E /* SensorStateStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorStateStore.swift; sourceTree = "<group>"; };
+		C47262DC619F0EF2401DD2E3 /* AiDexAdaptiveV2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AiDexAdaptiveV2.swift; sourceTree = "<group>"; };
 		CEFBC06AB72AA17E590C71E0 /* GlucoseEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlucoseEntry.swift; sourceTree = "<group>"; };
 		D17D37FA8AA0E0CAA8A14084 /* AiDexConstants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AiDexConstants.swift; sourceTree = "<group>"; };
 		D381B3DDBC92BDFC3141DE61 /* SensorKitFileLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorKitFileLog.swift; sourceTree = "<group>"; };
+		D7C0FEE192D243938CD771D4 /* AdaptiveV2Estimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveV2Estimator.swift; sourceTree = "<group>"; };
 		D92D0B71791D3AC268A10388 /* ReconnectBackoff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReconnectBackoff.swift; sourceTree = "<group>"; };
 		DA129BF9DBC19C83020E09F4 /* AiDexCalibration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AiDexCalibration.swift; sourceTree = "<group>"; };
 		E06A4A4E2787773EF3EB43A5 /* SensorInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorInfo.swift; sourceTree = "<group>"; };
@@ -152,6 +165,7 @@
 		E60BF0ACEB82E01246090010 /* CoreNFC.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreNFC.framework; path = System/Library/Frameworks/CoreNFC.framework; sourceTree = SDKROOT; };
 		E6C42EA0DBA0DFD02ACE2B53 /* GlucoseEntryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlucoseEntryTests.swift; sourceTree = "<group>"; };
 		EA377C7EFD862EB8703FF49F /* SensorDiscovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorDiscovery.swift; sourceTree = "<group>"; };
+		EEB40D224839C404CF7E2192 /* AdaptiveV2Core.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveV2Core.swift; sourceTree = "<group>"; };
 		F3570185DD8B0EFBE51C27EC /* SensorSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorSettingsView.swift; sourceTree = "<group>"; };
 		F61D533677827A7B90B3315F /* SensorType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorType.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -190,6 +204,8 @@
 		0C0A462A575EA6804053D44E /* AidexKitTests */ = {
 			isa = PBXGroup;
 			children = (
+				296AC2834737E68092C94FF2 /* AdaptiveV2Tests.swift */,
+				B56CC995C96E28F814494E70 /* AidexKATTests.swift */,
 				72DB71A2241A475EA0254C2E /* AidexParityTests.swift */,
 				2CF2E0D6BFF4050370997D49 /* CalibrationEngineTests.swift */,
 				0477A9B1239AC62AD8C49524 /* CalibrationStoreTests.swift */,
@@ -232,6 +248,7 @@
 				A94575695FA548B2925B75BB /* AiDexHistoryPolicy.swift */,
 				5C842A67C1E2657CB2694923 /* AiDexProtocol.swift */,
 				7D8FBE4F210287EB23A4F79A /* AiDexSensorManager.swift */,
+				49D2BDB62A959C37AEEB316D /* AdaptiveV2 */,
 			);
 			path = AiDex;
 			sourceTree = "<group>";
@@ -259,6 +276,18 @@
 				C0FDD866F1E9E77179058A35 /* WeakObserverList.swift */,
 			);
 			path = Core;
+			sourceTree = "<group>";
+		};
+		49D2BDB62A959C37AEEB316D /* AdaptiveV2 */ = {
+			isa = PBXGroup;
+			children = (
+				EEB40D224839C404CF7E2192 /* AdaptiveV2Core.swift */,
+				D7C0FEE192D243938CD771D4 /* AdaptiveV2Estimator.swift */,
+				0041F74D218FF4EFA01D5FBF /* AiDexAdaptiveTypes.swift */,
+				C47262DC619F0EF2401DD2E3 /* AiDexAdaptiveV2.swift */,
+				A61A13C3B815B4723E48D2F7 /* AiDexAlgorithmController.swift */,
+			);
+			path = AdaptiveV2;
 			sourceTree = "<group>";
 		};
 		4A136F443570573B411463BE /* Sources */ = {
@@ -466,6 +495,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				7EAD0A4508A37A5326F0953B /* AESBlockCipher.swift in Sources */,
+				40E5F0F9B52E947E677F899C /* AdaptiveV2Core.swift in Sources */,
+				D8B5F1B1D192B03CD95AC6A3 /* AdaptiveV2Estimator.swift in Sources */,
+				F893B93F39E224A163090015 /* AiDexAdaptiveTypes.swift in Sources */,
+				B677A29181E38E047B14DA2A /* AiDexAdaptiveV2.swift in Sources */,
+				E01160C881C03008A9C4E812 /* AiDexAlgorithmController.swift in Sources */,
 				E252066AC6B78384BE5DF493 /* AiDexCGMManager.swift in Sources */,
 				258F2FDD6819DF7CA17575E4 /* AiDexCalibration.swift in Sources */,
 				AD8337BD4CDFE98ED259534A /* AiDexConstants.swift in Sources */,
@@ -504,6 +538,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BF7B2E06E4EE85177A8DBE16 /* AdaptiveV2Tests.swift in Sources */,
+				5257213937F07E944FC931C0 /* AidexKATTests.swift in Sources */,
 				49C9285A30A7BF33216CBFC8 /* AidexParityTests.swift in Sources */,
 				8B9F04E0CFBD08E2DD693D26 /* CalibrationEngineTests.swift in Sources */,
 				42F18FC78EDB02A482AA7B75 /* CalibrationStoreTests.swift in Sources */,

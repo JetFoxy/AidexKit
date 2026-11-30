@@ -375,19 +375,37 @@ open class SensorCGMManager: CGMManager {
 
     // MARK: - Readings
 
+    private lazy var algorithmController: AiDexAlgorithmController = {
+        let stored = stateStore.integer(forKey: "aidex_algorithm_mode")
+        return AiDexAlgorithmController(selection: AiDexAlgorithmSelection.fromStorage(stored))
+    }()
+
+    public var algorithmSelection: AiDexAlgorithmSelection {
+        get { algorithmController.selection }
+        set {
+            algorithmController.select(newValue)
+            stateStore.setInteger(newValue.rawValue, forKey: "aidex_algorithm_mode")
+            stateStore.commit()
+            notifyStateChanged()
+        }
+    }
+
     private func handle(_ sample: GlucoseSample) {
         let timestamp = sample.timestamp ?? Date()
         lastCommunicationDate = Date()
 
         let corrected = correctedValue(for: sample, at: timestamp)
+        let published = algorithmController.selection.isAdaptive
+            ? Double(algorithmController.glucoseMgDl(for: sample, sessionStart: state.sensorStartDate))
+            : corrected
 
         mutateState { state in
             state.latestReadingDate = timestamp
-            state.latestGlucoseMgDl = Double(sample.valueMgDl)
+            state.latestGlucoseMgDl = published
         }
         persistDriverState()
 
-        let quantity = LoopQuantity(unit: .milligramsPerDeciliter, doubleValue: corrected)
+        let quantity = LoopQuantity(unit: .milligramsPerDeciliter, doubleValue: published)
         let newSample = NewGlucoseSample(
             date: timestamp,
             quantity: quantity,

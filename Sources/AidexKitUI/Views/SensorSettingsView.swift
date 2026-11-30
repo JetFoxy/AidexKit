@@ -28,6 +28,20 @@ struct SensorSettingsView: View {
                 }
             }
 
+            Section("Algorithm") {
+                Picker("Glucose algorithm", selection: Binding(
+                    get: { viewModel.manager.algorithmSelection },
+                    set: { viewModel.manager.algorithmSelection = $0 }
+                )) {
+                    Text("Sensor (stock)").tag(AiDexAlgorithmSelection.stock)
+                    Text("Adaptive V2").tag(AiDexAlgorithmSelection.adaptiveV2)
+                    Text("Adaptive V2 + meter").tag(AiDexAlgorithmSelection.adaptiveV2Calibrated)
+                }
+                Text("Adaptive V2 estimates glucose from the sensor's raw signal instead of using the factory value directly.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             deviceSection
 
             Section {
